@@ -1,6 +1,6 @@
 # ADR-0003：首屏渲染路径（关键 CSS 内联 + 字体异步）
 
-- 状态：历史记录（部分被取代，见下方「当前状态」）
+- 状态：历史记录（部分被取代，见下方「当前状态」；缓存分层第 6 条已由 ADR-0004 的 Cloudflare Workers 方案取代）
 - 日期：2026-10-23
 - 关联：首屏白屏诊断（首页加载短暂白屏）
 
@@ -9,7 +9,7 @@
 > 以下正文保留 2026-10-23 的白屏诊断与决策记录供追溯，**不是现行操作指南**；当前字体与缓存实现按本节区分。
 
 - **字体方案已被取代：系统字体 + Hero 标题品牌字体子集。** 旧的全量站点字体异步方案已移除：`scripts/gen-site-fonts.mjs`、`config/siteFonts.ts` 与 `public/fonts/site/`（含 `public/fonts/site.<hash>.css`）都不在仓库中，旧的生成命令也已不存在，不要按旧方案运行或找这些文件。现行实现由 `scripts/gen-hero-fonts.mjs`（`npm run gen:hero-fonts`，`prebuild` 自动触发）从 `config/hero-titles.json` 生成 Hero 字形，维护 `assets/css/hero-fonts.css`、`config/heroTitleFonts.ts` 与 `public/fonts/hero/*.woff2`。
-- **缓存分层已由后续 ADR-0004 接管。** 本文第 6 条所述 EdgeOne Pages 缓存分层（`edgeone.json`、`/fonts/site/*`、HTML SWR 等）是 2026-10-23 的历史方案，**不再是当前生产路由**。上游 `DriftingLi/hrwai-portal` 的 `docs/adr/ADR-0004-cloudflare-workers.md`《ADR-0004：迁移到 Cloudflare Workers 与 Workers Cache》（2026-12-21；状态「已接受，待预览环境实测后切流」）决定以 Cloudflare Workers + Static Assets 与 Workers Cache 取代它。除该决策记录外，2026-12-23 对公开中文首页 `https://www.hrwai.cn/zh` 的只读响应头核对返回 `Server: cloudflare`、`CF-Cache-Status: EXPIRED`（未逐条在线验证 Workers Cache 规则）。本 fork 的 `main` 尚未同步那次迁移，仓库里的 `edgeone.json` 只是迁移前遗留 / 切流回退配置，不能作为当前生产缓存依据。
+- **缓存分层已由后续 ADR-0004 接管。** 本文第 6 条所述 EdgeOne Pages 缓存分层（`edgeone.json`、`/fonts/site/*`、HTML SWR 等）是 2026-10-23 的历史方案，**不再是当前生产路由**。上游 `DriftingLi/hrwai-portal` 的 `docs/adr/ADR-0004-cloudflare-workers.md`《ADR-0004：迁移到 Cloudflare Workers 与 Workers Cache》（2026-12-21；状态「已接受，待预览环境实测后切流」）决定以 Cloudflare Workers + Static Assets 与 Workers Cache 取代它。除该决策记录外，2026-12-23 对公开中文首页 `https://www.hrwai.cn/zh` 的只读响应头核对返回 `Server: cloudflare`、`CF-Cache-Status: EXPIRED`（未逐条在线验证 Workers Cache 规则）。该迁移已随合并 `upstream/main`（`b89a81d`）纳入本仓库；`edgeone.json` 与根 `middleware.ts` 按 ADR-0004 保留为切流回退遗留（Cloudflare 构建不读取，正式切流稳定后删除），不能作为当前生产缓存依据。
 
 ## Context
 

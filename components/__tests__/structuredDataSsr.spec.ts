@@ -8,7 +8,10 @@ process.env.PORTAL_SITE_URL = SITE_ORIGIN
 await setup({
   server: true,
   build: true,
-  env: { PORTAL_SITE_URL: SITE_ORIGIN }
+  env: { PORTAL_SITE_URL: SITE_ORIGIN },
+  // 该端到端用例由 Node 直接启动产物做 SSR 断言；生产构建目标是 Cloudflare Workers
+  // （nuxt.config.ts 固定 cloudflare_module），workerd 产物无法由 Node 运行，故这里改用 node-server。
+  nuxtConfig: { nitro: { preset: 'node-server' } }
 })
 
 type Locale = 'zh' | 'en' | 'ru'

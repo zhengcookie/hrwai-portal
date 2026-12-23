@@ -37,6 +37,8 @@ useSeoMeta({
 })
 
 if (props.category) {
+  // en / ru 只有资讯首页，没有 /<locale>/news/<category> 路由；声明三语成组只会指向 404。
+  // 等这两语的分类页补齐（含 sitemap 条目）再把这里换成 usePortalAlternates。
   useHead(() => ({ link: [{ rel: 'canonical', href: site(pagePath.value) }] }))
 } else {
   usePortalAlternates(archivePaths, archivePaths.zh)

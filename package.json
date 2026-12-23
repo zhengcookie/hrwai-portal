@@ -7,6 +7,8 @@
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
+    "preview:cf": "npm run build && wrangler dev",
+    "deploy:cf": "npm run build && wrangler deploy",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "nuxt typecheck",
@@ -17,8 +19,8 @@
   "dependencies": {
     "@fontsource/jetbrains-mono": "^5.3.1",
     "@fontsource/space-grotesk": "^5.3.1",
-    "@nuxtjs/robots": "^7.1.0",
-    "@nuxtjs/sitemap": "^9.3.0",
+    "@nuxtjs/robots": "^7.3.1",
+    "@nuxtjs/sitemap": "^9.4.1",
     "docx-preview": "^0.4.1",
     "libphonenumber-js": "^1.13.18",
     "marked": "^18.4.1",
@@ -38,7 +40,8 @@
     "subset-font": "^2.10.0",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2",
-    "vue-tsc": "^3.4.1"
+    "vue-tsc": "^3.4.1",
+    "wrangler": "4.170.0"
   },
   "allowScripts": {
     "esbuild": true

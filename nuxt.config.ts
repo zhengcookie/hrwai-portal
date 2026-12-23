@@ -1,4 +1,6 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+import { readFile, writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
 import { buildSiteUrl } from './utils/siteUrl'
 
 // 站点地址统一由 PORTAL_SITE_URL 提供（刻意不用 NUXT_PUBLIC_SITE_URL：
@@ -7,6 +9,13 @@ import { buildSiteUrl } from './utils/siteUrl'
 // 此处归一化为 www 固定版（SEO 决策，见 utils/siteUrl.ts）。
 const siteUrl = buildSiteUrl('/', process.env.PORTAL_SITE_URL || '').replace(/\/$/, '')
 
+// 打包必须显式给站址：缺省不报错，只会静默产出相对 canonical 与 http://localhost 的
+// sitemap/robots（票 #67）。generate 与 build 同属产物构建（产物里同样写死 site.url），一并拦；
+// dev / typecheck / prepare 不拦，免得本地门禁被误伤。
+if (!siteUrl && ['build', 'generate'].some(command => process.argv.includes(command))) {
+  throw new Error('[portal] 构建缺少 PORTAL_SITE_URL：canonical / sitemap / robots 会退化成相对地址或 http://localhost。请设置（如 https://www.hrwai.cn）后重试。')
+}
+
 // 训练站入口（易道域族）。门户换域名后功能服务可能仍在原域，故与站点地址分开配置。
 const trainingBase = (process.env.PORTAL_TRAINING_URL || 'https://training.gdyidao.cn').replace(/\/+$/, '')
 
@@ -14,11 +23,30 @@ const trainingBase = (process.env.PORTAL_TRAINING_URL || 'https://training.gdyid
 // 需要临时切换域名时可经 PORTAL_ICP 覆盖，留空则不输出备案信息。
 const icp = process.env.PORTAL_ICP ?? '粤ICP备2026161235号-1'
 
-// 开发时必须让服务端 HTML 跟随组件热更新，否则旧页面与新脚本会在水合时错位。
-const pageCache = (seconds: number) => process.env.NODE_ENV === 'development' ? {} : { swr: seconds }
-
 export default defineNuxtConfig({
-  compatibilityDate: '2026-08-01',
+  // 与 wrangler.jsonc 的 compatibility_date 保持一致；>= 2026-08-04 时 Workers 默认启用 Node 兼容。
+  compatibilityDate: '2026-11-29',
+
+  // Cloudflare Workers + Workers Static Assets。入口、ASSETS 绑定与兼容 flags 由 Nitro 生成到
+  // .output/server/wrangler.json，根 wrangler.jsonc 不重复声明这些字段。
+  nitro: {
+    preset: 'cloudflare_module',
+    cloudflare: {
+      deployConfig: true,
+      nodeCompat: true
+    }
+  },
+
+  hooks: {
+    'nitro:init'(nitro) {
+      nitro.hooks.hook('compiled', async () => {
+        // Cloudflare 会拼接所有命中的 _headers 规则，Nitro 自动生成的 routeRules 头会与手写静态规则
+        // 叠出多个 Cache-Control。静态资源缓存以 public/_headers 为唯一来源，构建末尾覆盖产物。
+        const staticHeaders = await readFile(resolve(nitro.options.rootDir, 'public/_headers'), 'utf8')
+        await writeFile(resolve(nitro.options.output.publicDir, '_headers'), staticHeaders)
+      })
+    }
+  },
 
   modules: ['@nuxtjs/sitemap', '@nuxtjs/robots'],
 
@@ -82,23 +110,13 @@ export default defineNuxtConfig({
 
   // ===== 混合渲染策略 =====
   routeRules: {
-    '/zh': pageCache(60),
-    '/en': pageCache(60),
-    '/ru': pageCache(60),
     '/product/**': { headers: { 'Cache-Control': 'no-store' } },
     '/en/product/**': { headers: { 'Cache-Control': 'no-store' } },
     '/ru/product/**': { headers: { 'Cache-Control': 'no-store' } },
     '/products/**': { headers: { 'Cache-Control': 'no-store' } },
     '/en/products/**': { headers: { 'Cache-Control': 'no-store' } },
     '/ru/products/**': { headers: { 'Cache-Control': 'no-store' } },
-    '/robots.txt': { prerender: true },
-    '/news': pageCache(60),
-    '/news/**': pageCache(60),
-    '/en/news': pageCache(60),
-    '/ru/news': pageCache(60),
-    '/content/**': pageCache(600),
-    '/en/content/**': pageCache(600),
-    '/ru/content/**': pageCache(600)
+    '/robots.txt': { prerender: true }
   },
 
   // ===== 类型检查 =====
