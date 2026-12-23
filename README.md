@@ -38,6 +38,7 @@ node .output/server/index.mjs
 
 - `edgeone.json`：EdgeOne Pages 构建配置（构建命令 / 安装命令 / Node 版本 / 缓存头），见下节
 - `npm run gen:hero-fonts`：生成首页标题的字体子集和各语言的预加载清单。
+- `npm run gen:home-images`：从原图重新生成首页 About 与移动背景的轻量 WebP；产物已入库，只在调整原图或裁切配方时运行，来源与尺寸见 [`config/hero-images.md`](config/hero-images.md)。
 
 ### 部署（腾讯云 EdgeOne Pages）
 
@@ -96,7 +97,7 @@ EdgeOne Pages 默认给所有静态资源下发 `Cache-Control: public, max-age=
 
 ### 首屏性能
 
-页面内联底色并预加载 Hero 图片。导航、正文和按钮使用系统字体。Hero 标题按语言预加载品牌字体子集，并通过 `font-display: optional` 在慢速连接下沿用首帧的系统字形。标题变更时同步更新 `scripts/gen-hero-fonts.mjs` 中的字形输入并运行 `npm run gen:hero-fonts`。
+页面内联底色并预加载 Hero 图片。导航、正文和按钮使用系统字体。Hero 标题按语言预加载品牌字体子集，并通过 `font-display: optional` 在慢速连接下沿用首帧的系统字形。标题变更时同步更新 `scripts/gen-hero-fonts.mjs` 中的字形输入并运行 `npm run gen:hero-fonts`。About 用 art direction 为手机提供生成 WebP，并由 `sizes` 按 cover 后的实际绘制宽度选择，桌面保留原图候选；图片保持懒加载。页脚与咨询区背景按窄屏视口和多档像素密度选用竖向/方形轻量图，宽屏回退原图，不新增预加载。调整这些图片的尺寸或裁切后运行 `npm run gen:home-images` 并提交生成物。
 
 ## 页面与路由
 
